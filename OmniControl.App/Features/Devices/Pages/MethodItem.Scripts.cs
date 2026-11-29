@@ -53,9 +53,9 @@ public sealed partial class MethodItem
     private bool StorePassword()
     {
         if (Password.Length == 0) return true;
-        if (!_service.SavePassword(Record, Password))
+        if (_service.SavePassword(Record, Password) is { } problem)
         {
-            _report("Windows wouldn't keep the password. Try again.");
+            _report(Guard.SeeLog($"Windows wouldn't keep the password ({problem})."));
             return false;
         }
         Password = string.Empty;

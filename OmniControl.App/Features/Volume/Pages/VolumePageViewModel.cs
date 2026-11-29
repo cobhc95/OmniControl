@@ -83,6 +83,9 @@ public sealed partial class VolumePageViewModel : PageViewModel, IDisposable
     /// The Wiring tab's Equalizer APO group (set in the constructor).
     public EqualizerApoGroup Apo { get; }
 
+    /// The Mixer tab's Volume keys group (set in the constructor).
+    public VolumeKeysGroup Keys { get; }
+
     /// <remarks>
     /// Creation order (an earlier start-up crash came from a piece used before it was made): first the services and callbacks handed in;
     /// then the gates and the Wiring groups (they
@@ -113,6 +116,7 @@ public sealed partial class VolumePageViewModel : PageViewModel, IDisposable
         WiringInputs = NewWiringInputs();
         WiringCables = NewWiringCables();
         Apo = s.Apo;
+        Keys = new VolumeKeysGroup(s.Keys, _report);
         _combineCard = new ButtonItem(CombineCard.Label, "Combine…", "Joins speakers or microphones into one",
             () => _ = CombineAsync(null, Array.Empty<string>()));
         _master = NewMaster();
@@ -197,6 +201,7 @@ public sealed partial class VolumePageViewModel : PageViewModel, IDisposable
         _controls.ComboShown -= OnComboShown;
         _controls.ListenChanged -= OnListenChanged;
         _presetChoice.Dispose();
+        Keys.Dispose();
         Easy.Dispose();
         StopMeters();
     }

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using OmniControl.Core.Interfaces;
 
 namespace OmniControl.Core.Engine;
@@ -9,7 +10,7 @@ public sealed class WindowsCredentialStore : ICredentialStore
     // The Credential Manager shows this as the saved entry's user name; the secret is the blob.
     private const string EntryUser = "OmniControl";
 
-    public bool Write(string target, string secret)
+    public void Write(string target, string secret)
     {
         var bytes = Encoding.Unicode.GetBytes(secret);
         var blob = Marshal.AllocHGlobal(bytes.Length);
@@ -25,7 +26,7 @@ public sealed class WindowsCredentialStore : ICredentialStore
                 Persist = CredentialNative.PersistLocalMachine,
                 UserName = EntryUser,
             };
-            return CredentialNative.CredWrite(ref credential, 0);
+            if (!CredentialNative.CredWrite(ref credential, 0)) throw new Win32Exception(Marshal.GetLastWin32Error());
         }
         finally
         {

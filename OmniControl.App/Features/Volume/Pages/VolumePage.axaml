@@ -89,6 +89,16 @@
                         </StackPanel>
                     </DataTemplate></pages:GroupCard.ContentTemplate>
                 </pages:GroupCard>
+
+                <!-- Volume keys: the switch and its step as two half cards, and one thin line when Windows keeps some keys from OmniControl -->
+                <pages:GroupCard Group="{Binding Keys.Group}">
+                    <pages:GroupCard.ContentTemplate><DataTemplate x:DataType="vm:VolumePageViewModel">
+                        <StackPanel Spacing="{StaticResource Gap}" x:DataType="vm:VolumeKeysGroup" DataContext="{Binding Keys}">
+                            <ListBox Classes="rows compact cards" pages:CardFill.Items="{Binding Items}" />
+                            <TextBlock Classes="statusline" Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate></pages:GroupCard.ContentTemplate>
+                </pages:GroupCard>
             </StackPanel>
             </DataTemplate>
             </pages:CardLayout>

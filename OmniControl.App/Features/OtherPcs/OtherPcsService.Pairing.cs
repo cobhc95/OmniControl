@@ -261,9 +261,14 @@ public sealed partial class OtherPcsService
     private bool AddPair(string id, string name, byte[] secret, PcRoute route, string address, string tailscale)
     {
         if (id == OwnId || Find(id) is not null) return false; // a paired PC is paired again only after it was unpaired
-        if (!_credentials.Write(CredentialTarget(id), Convert.ToBase64String(secret)))
+        try
         {
-            _report("Windows would not keep the pairing key, so the PC was not paired.");
+            _credentials.Write(CredentialTarget(id), Convert.ToBase64String(secret));
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            Guard.Log("Other PCs: saving a pairing key to Windows", ex);
+            _report(Guard.SeeLog($"Windows would not keep the pairing key (Windows error {ex.NativeErrorCode}), so the PC was not paired."));
             return false;
         }
         _secrets[id] = secret;

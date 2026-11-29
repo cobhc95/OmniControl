@@ -59,6 +59,12 @@ public sealed class AppSettings
     /// The Volume Mixer lists remembered programs that are not open (off hides them; they keep their settings and return when opened).
     public bool MixerShowClosed { get; set; } = true;
 
+    /// The keyboard's Volume up and down keys (and knobs) step the master by <see cref="VolumeKeysStep"/> instead of Windows' 2.
+    public bool VolumeKeysOwnStep { get; set; }
+
+    /// How far one press of a Volume key moves the master, in percent, while <see cref="VolumeKeysOwnStep"/> is on.
+    public int VolumeKeysStep { get; set; } = Features.Hotkeys.HotkeyAction.DefaultStep;
+
     /// The Volume page's view, kept between tabs and runs; the first start decides it (a new install starts in Easy, anyone with settings in Advanced).
     public VolumeView VolumeView { get; set; } = VolumeView.Undecided;
 

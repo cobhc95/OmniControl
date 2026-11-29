@@ -20,6 +20,8 @@ public sealed partial class VolumePageViewModel
         },
         ApoCard = new(EqualizerApoGroup.StatusLabel, "equalizer apo eq effects install remove device selector attach speakers microphone driver", WiringTab, "Equalizer APO"),
         MicrophonesCard = new(EffectsRules.UseMicrophonesLabel, VolumeControls.UseMicrophonesKeywords, MixerTab) { Tip = EffectsRules.UseMicrophonesTip },
+        KeysSwitchCard = new(VolumeKeysGroup.SwitchLabel, VolumeKeys.Keywords, MixerTab, "Volume keys") { Tip = VolumeKeysGroup.SwitchTip },
+        KeysStepCard = new(VolumeKeysGroup.StepLabel, VolumeKeys.Keywords, MixerTab, "Volume keys step"),
         TabsCard = new("Volume tabs and views", VolumeWords + " easy advanced view switch", Title: PageName)
         {
             Choices = new[] { MixerTab, WiringTab }.Concat(Enum.GetNames<VolumeView>()).ToList(),
@@ -62,7 +64,8 @@ public sealed partial class VolumePageViewModel
     {
         var builder = new SearchBuilder().Add(TabsCard).Add(OutputsGroupCard).Add(CablesGroupCard).Add(WiringGroupCard).Add(MethodCard).Add(EffectsCard).Add(GoalsCard)
             .Add(PlaysOnCard(mixer)).Add(RecordsFromCard(mixer))
-            .Add(CombineCard, page?._combineCard).Add(ApoCard, page?.Apo.Status).Add(MicrophonesCard, page?.UseMicrophones);
+            .Add(CombineCard, page?._combineCard).Add(ApoCard, page?.Apo.Status).Add(MicrophonesCard, page?.UseMicrophones)
+            .Add(KeysSwitchCard, page?.Keys.Switch).Add(KeysStepCard, page?.Keys.Step);
         IReadOnlyList<string> names = mixer is null ? Array.Empty<string>() : mixer.Settings.Apps.Select(a => a.Name)
             .Concat(mixer.RecordingDevices.Select(d => d.Name)).Concat(mixer.Combined.Select(c => c.Name)).Prepend(MasterName).Distinct().ToList();
         var cables = (support?.Current?.Found.Select(f => f.Name) ?? Enumerable.Empty<string>()).Concat(page?.WiringCables.Items.Select(c => c.Name) ?? Enumerable.Empty<string>()).Distinct();

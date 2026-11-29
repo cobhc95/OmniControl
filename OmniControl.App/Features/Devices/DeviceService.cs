@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Net;
 using OmniControl.App.Shared.Contracts;
 using OmniControl.App.Features.Hotkeys;
@@ -183,8 +184,20 @@ public sealed partial class DeviceService : IDisposable
 
     public bool HasPassword(MethodRecord method) => _credentials.Read(PasswordTarget(method)) is { Length: > 0 };
 
-    /// Keeps the password in the Windows Credential Manager; false when Windows refused.
-    public bool SavePassword(MethodRecord method, string password) => _credentials.Write(PasswordTarget(method), password);
+    /// Keeps the password in the Windows Credential Manager; when Windows refuses, logs its reason and returns it as a short phrase.
+    public string? SavePassword(MethodRecord method, string password)
+    {
+        try
+        {
+            _credentials.Write(PasswordTarget(method), password);
+            return null;
+        }
+        catch (Win32Exception ex)
+        {
+            Guard.Log("Devices: saving a password to Windows", ex);
+            return $"Windows error {ex.NativeErrorCode}";
+        }
+    }
 
     /// Deletes a method's password, unless a device in the list still holds a method with the same id (a backup merged back in).
     private void ForgetPassword(MethodRecord method)

@@ -20,6 +20,7 @@ public sealed class VolumeModule : IFeatureModule
     private EngineInstaller? _installer;
     private FxWindowService? _fxWindows;
     private VolumeControls? _controls;
+    private VolumeKeys? _keys;
     private EqualizerApoGroup? _apo;
     private VolumePageViewModel? _page; // made at its first use: by the shell, or by an action only the page can do
     private VolumePageSettings? _pageSettings;
@@ -60,13 +61,16 @@ public sealed class VolumeModule : IFeatureModule
         var installer = _installer = new EngineInstaller(support, mixer);
         effects.ApoWanted += () => _ = Guard.RunAsync("Equalizer APO: first use", () => installer.FirstUseAsync(context.AskAsync, context.Report));
         var apo = _apo = new EqualizerApoGroup(support, installer, (progress, work) => EngineInstaller.RunAsync(progress, work, context.Report, context.AskAsync));
-        _controls = new VolumeControls(mixer, context.Osd, context.States, context.Actions, context.Presets, volumePresets, context.Report, VolumePageViewModel.Info.Title);
+        var controls = _controls = new VolumeControls(mixer, context.Osd, context.States, context.Actions, context.Presets, volumePresets, context.Report, VolumePageViewModel.Info.Title);
+        var keys = _keys = new VolumeKeys(settings.Slot(s => s.VolumeKeysOwnStep, (s, on) => s.VolumeKeysOwnStep = on),
+            settings.Slot(s => s.VolumeKeysStep, (s, step) => s.VolumeKeysStep = step), controls.StepMaster);
         var fxWindows = _fxWindows = new FxWindowService(mixer, effects, support, plugins, displayFeeds, library, _presets, context.Report, context.OpenPresetManager,
             new FxMixerLinks(ShowMixerFor, apo.DevicesAsync, () => (apo.Devices.Label, apo.Devices.Tip)), context.AskAsync, view);
 
         context.Imports.OnReload(DataStores.Mixer, mixer.ReloadFromDisk);
         context.Imports.OnReload(DataStores.EffectPresets, _presets.ReloadFromDisk);
         context.Imports.OnReload(DataStores.VolumePresets, volumePresets.ReloadFromDisk);
+        context.Shutdown.Add(ShutdownStage.Pages, "volume keys", keys.Dispose); // the keys go back to Windows before the controls they step close
         context.Shutdown.Add(ShutdownStage.Pages, "volume controls", _controls.Dispose);
         context.Shutdown.Add(ShutdownStage.Pages, "Equalizer APO group", apo.Dispose);
         context.Shutdown.Add(ShutdownStage.OsdLinks, "OSD volume link", () => mixer.MasterDeviceChanged -= context.Osd.RetargetVolume);
@@ -88,14 +92,18 @@ public sealed class VolumeModule : IFeatureModule
 
     /// The page, made now when it was not yet: the shell's first use and an action only the page can do get the same one.
     private VolumePageViewModel Page() => _page ??= new VolumePageViewModel(new VolumePageServices(Mixer!, _controls!, _apo!, _support!, _effects!, _installer!,
-        _context!.Report, _fxWindows!.Open, _fxWindows!.Toggle, _context.AskAsync, CombineWindow.AskAsync, _context.OpenPresetManager, _pageSettings!));
+        _context!.Report, _fxWindows!.Open, _fxWindows!.Toggle, _context.AskAsync, CombineWindow.AskAsync, _context.OpenPresetManager, _pageSettings!, _keys!));
 
     public IReadOnlyList<FeaturePage> Pages => new[]
     {
         new FeaturePage(VolumePageViewModel.Info, Page, () => VolumePageViewModel.Words(Mixer, _support))
         {
-            Registers = () => _controls!.Register(new VolumeViewCalls(ToggleView, ToggleClosed,
-                () => _ = Page().Easy.NextMasterPresetAsync(), () => _ = Page().Easy.RestoreDefaultsAsync())),
+            Registers = () =>
+            {
+                _controls!.Register(new VolumeViewCalls(ToggleView, ToggleClosed,
+                    () => _ = Page().Easy.NextMasterPresetAsync(), () => _ = Page().Easy.RestoreDefaultsAsync()));
+                _keys!.Register(_context!.Actions, VolumePageViewModel.Info.Title);
+            },
             Restore = Restorable,
         },
     };

@@ -67,6 +67,8 @@ internal static partial class Shots
         cards.Children.Add(tabRow);
         cards.Children.Add(GroupOf(outputs));
         cards.Children.Add(GroupOf(inputs));
+        using var keys = KeysGroup(out var keysGroup);
+        cards.Children.Add(keysGroup);
         var page = new StackPanel { Spacing = 6, Margin = new Thickness(12, 12, 12, 24), Children = { title, cards } };
         camera.Sized(new ScrollViewer { Content = page }, "volume", Camera.PageWidth, Camera.PageHeight, crop: true);
     }
@@ -84,8 +86,31 @@ internal static partial class Shots
         var body = new StackPanel { Spacing = 6, DataContext = group };
         body.Children.Add(new MixerHeadings());
         body.Children.Add(new ListBox { Classes = { "rows", "compact" }, ItemsSource = group.Items });
-        return new GroupCard { Group = group, Content = body };
+        return CardOf(group, body);
     }
+
+    /// The Volume keys group, drawn switched on. Its service is made switched off, so its key hook never starts; the cards are then shown
+    /// as on with Load, which writes nothing back.
+    private static VolumeKeysGroup KeysGroup(out Control card)
+    {
+        var settings = new AppSettings();
+        var service = new OmniControl.App.Features.Volume.VolumeKeys(settings.Slot(s => s.VolumeKeysOwnStep, (s, on) => s.VolumeKeysOwnStep = on),
+            settings.Slot(s => s.VolumeKeysStep, (s, step) => s.VolumeKeysStep = step), _ => { });
+        var group = new VolumeKeysGroup(service, _ => { });
+        group.Switch.Load(true);
+        group.Step.Availability.MakeAvailable();
+        group.Status = "Keys pressed while an administrator window is in front still change by 2.";
+        group.Group.Summary = "OmniControl · 5 % per press";
+        var body = new StackPanel { Spacing = 6, DataContext = group };
+        body.Children.Add(new ListBox { Classes = { "rows", "compact", "cards" }, [CardFill.ItemsProperty] = group.Items });
+        body.Children.Add(new TextBlock { Classes = { "statusline" }, Text = group.Status, TextWrapping = TextWrapping.Wrap });
+        card = CardOf(group.Group, body);
+        return group;
+    }
+
+    // The group card builds its body only from its template, while the group is open.
+    private static GroupCard CardOf(CardGroup group, Control body) =>
+        new() { Group = group, ContentTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<object?>((_, _) => body) };
 
     private static Control Pills(params (string Text, bool On)[] pills)
     {

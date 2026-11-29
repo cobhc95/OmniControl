@@ -57,6 +57,9 @@ public sealed class VolumeControls : IVolumeLevels, IDisposable
     /// The Volume presets (the page's preset picker lists them).
     public IPresetProvider Presets { get; }
 
+    /// Steps the master as the Volume up and down actions do (the volume keys, <see cref="VolumeKeys"/>).
+    public void StepMaster(LevelMove move) => _actions.StepMaster(move);
+
     public int MasterVolume { get; private set; }
     public bool MasterMuted { get; private set; }
 

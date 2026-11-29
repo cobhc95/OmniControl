@@ -5,6 +5,14 @@ New entries go under "Unreleased" as work lands; a release moves them under its 
 
 ## Unreleased (0.3.8)
 
+### ✨ New
+
+- **Volume keys use your own step.** Volume up and down keys and volume knobs normally change the volume by 2 % per press, set by Windows. A new Volume keys group on the Volume page's Mixer tab lets them use OmniControl's step instead, 5 % by default and adjustable from 1 to 25 %, with OmniControl's volume pop-up. Mute stays with Windows. The switch is off by default, and the keys are only intercepted while it is on. It can also be toggled by an action.
+
+### 🛠 Fixed
+
+- **Saving a smart device password says why it failed.** When Windows refuses to keep a password, the message now includes the Windows error number and points to the log, which has Windows' full reason. The same applies to pairing keys for other PCs and the OpenWeatherMap key.
+
 ## 0.3.7 (28 Nov 2026)
 
 ### ✨ New

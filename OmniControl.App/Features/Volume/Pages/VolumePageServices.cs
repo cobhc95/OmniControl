@@ -11,6 +11,7 @@ namespace OmniControl.App.Features.Volume.Pages;
 /// <param name="Ask">Shows a setup message window; true when the user confirmed.</param>
 /// <param name="Combine">Shows the Combine devices window; true when the user pressed Create.</param>
 /// <param name="OpenPresets">Opens the preset manager at a section and group (the preset picker's "Manage presets…").</param>
+/// <param name="Keys">The Volume keys switch and step (the Mixer tab's Volume keys group).</param>
 public sealed record VolumePageServices(MixerService Mixer, VolumeControls Controls, EqualizerApoGroup Apo, EffectsSupportService Support, EffectsEngine Engine,
     EngineInstaller Installer, Action<string> Report, Action<string?> OpenFx, Action<string?> ToggleFx, Func<DialogMessage, Task<bool>> Ask,
-    Func<CombineDeviceViewModel, Task<bool>> Combine, Action<string?, string?> OpenPresets, VolumePageSettings Settings);
+    Func<CombineDeviceViewModel, Task<bool>> Combine, Action<string?, string?> OpenPresets, VolumePageSettings Settings, VolumeKeys Keys);

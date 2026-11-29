@@ -35,7 +35,7 @@ internal static partial class Shots
     private sealed class MemoryCredentials : ICredentialStore
     {
         private readonly Dictionary<string, string> _secrets = new();
-        public bool Write(string target, string secret) => _secrets.TryAdd(target, secret) || true;
+        public void Write(string target, string secret) => _secrets[target] = secret;
         public string? Read(string target) => _secrets.GetValueOrDefault(target);
         public void Delete(string target) => _secrets.Remove(target);
     }

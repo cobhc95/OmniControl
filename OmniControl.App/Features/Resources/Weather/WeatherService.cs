@@ -104,7 +104,15 @@ public sealed class WeatherService : IDisposable
     /// Keeps the OpenWeatherMap key in Windows' credential store and asks again with it; false when Windows refused.
     public bool SaveKey(string key)
     {
-        if (!_keys.Write(KeyTarget, key.Trim())) return false;
+        try
+        {
+            _keys.Write(KeyTarget, key.Trim());
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            Guard.Log("Weather: saving the API key to Windows", ex);
+            return false;
+        }
         Dispatcher.UIThread.Post(Start);
         return true;
     }
