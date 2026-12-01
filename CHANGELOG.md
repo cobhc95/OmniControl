@@ -3,7 +3,11 @@
 Versions go 0.1.0, 0.1.1 ... 0.1.9, then 0.2.0. Each release is a full GitHub release with a Setup, a Portable download and checksums.
 New entries go under "Unreleased" as work lands; a release moves them under its version.
 
-## Unreleased (0.3.9)
+## 0.3.9 (1 Dec 2026)
+
+### 🛠 Fixed
+
+- **The tray panel's brightness slider says what it controls.** With "All displays" it moved the monitor's own brightness and digital dimming together and showed their average, so a monitor at 0 read 50 and dragging down also darkened the picture. Each display now uses one kind: the monitor's own brightness whenever the monitor accepts it, and digital dimming only when it doesn't. A small line under the slider says which ("Monitor brightness", "Digital dimming · monitor doesn't accept brightness", or how many of each), the icon shows a dimmed monitor for digital, and the display menu tags each screen Monitor or Digital. The number now matches what the brightness keys set.
 
 ## 0.3.8 (30 Nov 2026)
 
