@@ -14,8 +14,11 @@ public sealed partial class DisplaysService
         _states.Register(DisplayControls.Software.Select(level => new StateEntry(DigitalId(display, level), $"{level.Spec.Label} ({display.Name})",
             Title, StateKind.Level, () => display.Reason is null ? StateValue.Of(display[level]) : null, PictureWords,
             Heading: DisplayControls.SoftwareGroup, Min: level.Spec.Min, Max: level.Spec.Max, Keywords: level.Spec.Keywords,
-            Set: value => { if (value.Number is { } number) display.Set(level, (int)Math.Round(number)); })));
+            Set: value => { if (value.Number is { } number) display.Set(level, (int)Math.Round(number)); },
+            Short: IsBrightness(level) ? display.Name : null, Source: IsBrightness(level) ? DigitalSource(display) : null)));
     }
+
+    private static bool IsBrightness(SoftwareLevel level) => level.Spec == DisplayControls.SoftwareBrightness;
 
     private void ForgetDigital(SoftwareDisplayModel display) => _states.Unregister(DisplayControls.Software.Select(level => DigitalId(display, level)));
 

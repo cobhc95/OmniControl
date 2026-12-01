@@ -20,11 +20,30 @@ public sealed partial class DisplaysService
             StateKind.Level, () => display.LevelOf(level) is { } value ? StateValue.Of(value) : null, LevelWords,
             Heading: Shared.Services.Heading.Join(Title, display.Name), Min: level.Spec.Min, Max: level.Spec.Max, Unit: "%", Keywords: $"monitor display screen {level.Spec.Keywords}",
             Set: value => { if (value.Number is { } number) display.Set(level, (int)Math.Round(number)); }, Short: display.Name, SuggestedIcons: new[] { "sun", "sun-low", "brightness" }, Common: level.Code == VcpCode.Brightness ? CommonGroups.Screens : null,
-            Note: display.IsLaptopPanel ? LaptopNote : MonitorNote)).Concat(DisplayControls.HardwareChoices.Select(choice =>
+            Note: display.IsLaptopPanel ? LaptopNote : MonitorNote, Source: level.Code == VcpCode.Brightness ? MonitorSource(display, level) : null)).Concat(DisplayControls.HardwareChoices.Select(choice =>
             new StateEntry(ChoiceId(display, choice), $"{choice.Feature.Label} ({display.Name})", Title, StateKind.Choice,
                 () => display.Choice(choice) is { IsAvailable: true } current ? StateValue.Of(current.Selected) : null, LevelWords,
                 Heading: display.Name, Choices: () => display.Choice(choice).Names, Keywords: choice.Feature.Keywords,
                 Note: display.IsLaptopPanel ? LaptopNote : MonitorNote))));
+
+    // A display's brightness goes one way: the monitor's own while it has it (or has not answered yet), digital dimming only when it has not.
+    private const string MonitorTag = "Monitor", MonitorLine = "Monitor brightness", DigitalTag = "Digital", DigitalLine = "Digital dimming",
+        DigitalWhy = "monitor doesn't accept brightness", MonitorIcon = "device-desktop", DigitalIcon = "device-desktop-dim",
+        MonitorTip = "Monitor brightness changes the screen's own backlight.",
+        DigitalTip = "Digital dimming darkens the picture in Windows; the monitor's backlight stays as it is.";
+
+    private LevelSource MonitorSource(HardwareDisplayModel display, HardwareLevel level) =>
+        new(() => ScreenOf(display), () => HasMonitorBrightness(display, level), MonitorTag, MonitorLine, MonitorTip, MonitorIcon);
+
+    private LevelSource DigitalSource(SoftwareDisplayModel display) =>
+        new(() => display.Id, () => !_hardware.Any(h => ScreenOf(h) == display.Id && DisplayControls.Hardware.Any(l => l.Code == VcpCode.Brightness && HasMonitorBrightness(h, l))),
+            DigitalTag, DigitalLine, DigitalTip, DigitalIcon, DigitalWhy);
+
+    /// True while the monitor's own brightness is the way to its screen: it has it, or has not answered yet.
+    private static bool HasMonitorBrightness(HardwareDisplayModel display, HardwareLevel level) => !display.IsRead || display.Supports(level);
+
+    /// Windows' name for the screen a hardware display drives (the laptop panel's is the built-in screen's); null while not known.
+    private string? ScreenOf(HardwareDisplayModel display) => display.IsLaptopPanel ? _softwareDisplays.FirstOrDefault(s => s.IsInternal)?.Id : display.Id;
 
     private void ForgetStates(HardwareDisplayModel display)
     {

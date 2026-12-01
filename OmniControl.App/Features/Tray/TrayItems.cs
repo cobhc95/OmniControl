@@ -41,9 +41,13 @@ public sealed partial class TraySliderItem : ObservableObject, ITrayPanelItem
         _savePick = savePick;
         _pick = target.Element.Pick;
         Name = target.Name;
-        Icon = icon;
+        _ownIcon = icon;
+        _icon = icon;
         Read(now);
     }
+
+    private readonly IconImage? _ownIcon;
+    private string? _sourceIcon; // the library icon the way in use brought; null: the row's own
 
     /// How far an arrow or +/- key moves the value: the slider's own small change.
     public const int KeyStep = 1;
@@ -52,9 +56,16 @@ public sealed partial class TraySliderItem : ObservableObject, ITrayPanelItem
     public bool IsSlider => true;
     public string Id => _state.Id;
     public string Name { get; }
-    public IconImage? Icon { get; }
-    public int Minimum => _state.Min;
-    public int Maximum => _state.Max;
+    /// The element's or section's icon, or, for a level that goes more than one way, the icon of the way in use (the preferred one when mixed).
+    [ObservableProperty] private IconImage? _icon;
+
+    public int Minimum => Selected().Min(s => s.Min);
+    public int Maximum => Selected().Max(s => s.Max);
+
+    /// Which way the level goes (monitor brightness or digital dimming), one small line under the row; empty for a level with one way.
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSource))] private string _sourceText = string.Empty;
+    [ObservableProperty] private string _sourceTip = string.Empty;
+    public bool HasSource => SourceText.Length > 0;
     public int ResetValue => Minimum < 0 ? 0 : Maximum;
 
     /// False for a level that can only be read (the slider is greyed).
@@ -78,7 +89,8 @@ public sealed partial class TraySliderItem : ObservableObject, ITrayPanelItem
 
     private IReadOnlyList<MenuRowItem> DisplayRows() =>
         new[] { Row(AllDisplaysWords, Chosen() is null, () => PickDisplay(null), false) }
-            .Concat(_levels.Select((level, i) => Row(level.ShortName, Chosen() == level, () => PickDisplay(level.Id), i == 0, level.Note ?? string.Empty))).ToList();
+            .Concat(Ways().Select((level, i) => Row(level.ShortName, Chosen() == level, () => PickDisplay(level.Id), i == 0, level.Note ?? string.Empty,
+                tags: level.Source is { } source ? new[] { new TagItem(source.Tag) } : null))).ToList();
 
     // A device row: its short name, and under it, muted, its adapter and whether it is Windows' default.
     private IReadOnlyList<MenuRowItem> SpeakerRows(StateEntry choice)
@@ -90,15 +102,24 @@ public sealed partial class TraySliderItem : ObservableObject, ITrayPanelItem
         return rows;
     }
 
-    private static MenuRowItem Row(string text, bool ticked, Action run, bool ruleAbove, string detail = "", string tip = "") =>
-        new(text, string.Empty, ticked, tip, new RelayCommand(run), Detail: detail, RuleAbove: ruleAbove);
+    private static MenuRowItem Row(string text, bool ticked, Action run, bool ruleAbove, string detail = "", string tip = "", IReadOnlyList<TagItem>? tags = null) =>
+        new(text, string.Empty, ticked, tip, new RelayCommand(run), tags, Detail: detail, RuleAbove: ruleAbove);
 
     private bool IsAllSpeakers => _allLevel is not null && _pick == TrayElement.AllPick;
 
     /// The level states the slider moves: every output device, or the chosen display, else every display the row holds.
-    private IReadOnlyList<StateEntry> Selected() => IsAllSpeakers ? new[] { _allLevel! } : Chosen() is { } one ? new[] { one } : _levels;
+    private IReadOnlyList<StateEntry> Selected() => IsAllSpeakers ? new[] { _allLevel! } : Chosen() is { } one ? new[] { one } : Ways();
 
-    private StateEntry? Chosen() => _together && _pick is { } id ? _levels.FirstOrDefault(s => s.Id == id) : null;
+    /// The chosen display's level state; when the way picked is not in use now, the way to the same display that is.
+    private StateEntry? Chosen()
+    {
+        if (!_together || _pick is not { } id || _levels.FirstOrDefault(s => s.Id == id) is not { } picked) return null;
+        if (LevelSource.Active(picked) || picked.Source?.Of() is not { } of) return picked;
+        return Ways().FirstOrDefault(s => s.Source?.Of() == of) ?? picked;
+    }
+
+    /// The level states a together row moves and lists: for a display with more than one way to its level, only the one in use.
+    private IReadOnlyList<StateEntry> Ways() => _levels.Where(LevelSource.Active).ToList() is { Count: > 0 } ways ? ways : _levels;
 
     private void PickDisplay(string? id)
     {
@@ -136,12 +157,29 @@ public sealed partial class TraySliderItem : ObservableObject, ITrayPanelItem
     public void Read(Func<string, StateValue?> now)
     {
         _syncing = true;
-        var numbers = Selected().Select(s => now(s.Id)?.Number).OfType<double>().ToList();
+        var selected = Selected();
+        ReadSource(selected); // the range first, so the slider does not clamp the new value to the old one
+        var numbers = selected.Select(s => now(s.Id)?.Number).OfType<double>().ToList();
         if (numbers.Count > 0) Value = (int)Math.Round(numbers.Average());
         if (_together) ChoiceText = Chosen()?.ShortName ?? AllDisplaysWords;
         else if (_choice is { } choice) ReadDevice(choice, now(choice.Id));
         _syncing = false;
         OnPropertyChanged(nameof(CanSet));
+    }
+
+    // Which way the level goes now: the range, the source line and the icon of the way in use (an icon the element names stays).
+    private void ReadSource(IReadOnlyList<StateEntry> selected)
+    {
+        OnPropertyChanged(nameof(Minimum));
+        OnPropertyChanged(nameof(Maximum));
+        OnPropertyChanged(nameof(ResetValue));
+        var sources = selected.Select(s => s.Source).OfType<LevelSource>().ToList();
+        SourceText = TraySourceLine.Text(sources);
+        SourceTip = TraySourceLine.Tip(sources);
+        var icon = Target.Element.Icon is null ? TraySourceLine.Kinds(sources).FirstOrDefault()?.First().Icon : null;
+        if (icon == _sourceIcon) return;
+        _sourceIcon = icon;
+        Icon = icon is null ? _ownIcon : IconResources.Find(icon) ?? _ownIcon;
     }
 
     // The default-follow rule: a pinned device stays pinned while it is the default; when Windows' default changes to anything else the row follows it again.

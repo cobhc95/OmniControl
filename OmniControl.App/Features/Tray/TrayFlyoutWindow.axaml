@@ -82,6 +82,12 @@
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="TrayValue" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" MinHeight="{StaticResource TraySliderRowHeight}" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="hint traysource" Text="{Binding SourceText}"
+                                               IsVisible="{Binding HasSource}" ToolTip.Tip="{Binding SourceTip}" />
                                     <c:IconGlyph Source="{Binding Icon}" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                     <TextBlock Grid.Column="1" Classes="trayname" Text="{Binding Name}" IsVisible="{Binding HasName}" />
                                     <c:ChipMenu Grid.Column="1" Classes="dropbox" Text="{Binding ChoiceText}" IsVisible="{Binding HasChoice}" ChipAlignment="Stretch"

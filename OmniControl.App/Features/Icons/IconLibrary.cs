@@ -156,6 +156,7 @@ public static class IconLibrary
         new("laptop", "Laptop", "Computer and hardware", "notebook computer"),
         new("phone", "Phone", "Computer and hardware", "mobile smartphone cell"),
         new("device-desktop", "Desktop", "Computer and hardware", "pc monitor computer imac"),
+        new("device-desktop-dim", "Monitor dimmed", "Computer and hardware", "pc monitor screen digital dimming brightness darker"),
         new("device-desktop-analytics", "Monitor stats", "Computer and hardware", "pc computer imac charts"),
         new("device-laptop", "Laptop", "Computer and hardware", "notebook workstation mac portable screen computer"),
         new("device-mobile", "Mobile", "Computer and hardware", "phone iphone smartphone cellphone"),

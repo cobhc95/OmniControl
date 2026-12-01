@@ -17,6 +17,9 @@ internal sealed class SoftwareDisplayModel
     public string Id { get; }
     public string Name { get; }
 
+    /// True for the laptop's own panel, whose monitor brightness is the laptop's.
+    public bool IsInternal { get; }
+
     /// Why the controls cannot be used now (the driver refuses ramps); null: they can.
     public string? Reason { get; private set; }
 
@@ -26,7 +29,7 @@ internal sealed class SoftwareDisplayModel
     /// <param name="applied">Told after the picture was applied (the preset drop-down re-reads it).</param>
     public SoftwareDisplayModel(DisplayInfo display, SoftwareDisplayService service, Action applied)
     {
-        (Id, Name, _service, _applied) = (display.DeviceName, display.Name, service, applied);
+        (Id, Name, IsInternal, _service, _applied) = (display.DeviceName, display.Name, display.IsInternal, service, applied);
         service.Track(Id);
         Reason = Refusal;
     }
