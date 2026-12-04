@@ -3,7 +3,12 @@
 Versions go 0.1.0, 0.1.1 ... 0.1.9, then 0.2.0. Each release is a full GitHub release with a Setup, a Portable download and checksums.
 New entries go under "Unreleased" as work lands; a release moves them under its version.
 
-## Unreleased (0.4.0)
+## 0.4.0 (4 Dec 2026)
+
+- OSD: new "Hide in full-screen games" switch. While a full-screen game is in front the OSD shows nothing; full-screen videos, browsers and slideshows still show it. Exclusive full-screen games always count; a borderless (windowed full-screen) one counts when it covers its monitor and is a game: Windows' Game Bar knows it, or it is installed in a game store's library (Steam, Epic, GOG, Ubisoft, EA, Riot, Xbox, Amazon, Battle.net).
+- OSD: new "Never show in these apps" card. Pick an app list (add programs by browsing in the app lists) and the OSD shows nothing while one of them is in front.
+- Taskbar gadget: a gadget higher than the taskbar (Windows 10's taskbar is lower than Windows 11's, and lower still with small taskbar buttons) is drawn smaller so it fits, instead of sticking out above the taskbar with the top of its first line cut off.
+- Taskbar gadget: new "Vertical offset" setting (-48 to 48 px, default 0) moves the gadget up or down on the taskbar. It belongs to the PC, so choosing a layout keeps it.
 
 ## 0.3.9 (1 Dec 2026)
 

@@ -42,6 +42,9 @@ public partial class GadgetWindow : Window
 
     public void Draw(IReadOnlyList<GadgetCell> cells, GadgetLayout layout) => Cells.Draw(cells, layout);
 
+    /// Draws the cells at <paramref name="scale"/> of their size (1: as set), words, icons and gaps alike.
+    public void Shrink(double scale) => Fit.LayoutTransform = scale < 1 ? new ScaleTransform(scale, scale) : null;
+
     /// The hover edge came or went, or the window took a new size (the layered window shows a new picture only when given one).
     public event Action? PictureStale;
 

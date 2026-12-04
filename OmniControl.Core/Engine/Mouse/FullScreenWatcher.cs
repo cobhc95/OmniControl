@@ -7,7 +7,7 @@ namespace OmniControl.Core.Engine.Mouse;
 public sealed class FullScreenWatcher
 {
     // SHQueryUserNotificationState: 2 = a full-screen app that is not a Direct3D one, 3 = a full-screen Direct3D app (most games).
-    private const int Busy = 2, RunningD3DFullScreen = 3;
+    internal const int Busy = 2, RunningD3DFullScreen = 3;
     private const uint EventSystemForeground = 0x0003, EventObjectLocationChange = 0x800B, OutOfContext = 0x0000, WmQuit = 0x0012;
     private const int ObjIdWindow = 0;
 
@@ -40,7 +40,10 @@ public sealed class FullScreenWatcher
     public bool IsActive => _active;
 
     /// Asks Windows once whether a full-screen app is in front (false when it can't say).
-    public static bool AppInFront() => SHQueryUserNotificationState(out var state) == 0 && state is Busy or RunningD3DFullScreen;
+    public static bool AppInFront() => State() is Busy or RunningD3DFullScreen;
+
+    /// Windows' notification state (SHQueryUserNotificationState), 0 when it can't say.
+    internal static int State() => SHQueryUserNotificationState(out var state) == 0 ? state : 0;
 
     /// Starts or stops the worker; stopped, the answer is no.
     public void SetEnabled(bool on)

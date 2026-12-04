@@ -43,6 +43,9 @@ public static class CoreTiming
     /// and which program the user is working in (<c>ForegroundProgram</c>); the mouse hook only reads what they found.
     public const int FullScreenWatchMs = 500, ForegroundWatchMs = 100;
 
+    /// How old Windows' list of games (<c>GameInFront</c>) may be before the next look reads it again.
+    public const long GameListRefreshMs = 5 * 60 * 1000;
+
     /// The gap between the key events of a shortcut sent to a remote-input window (<c>InputSender.Type</c>): a remote desktop's keyboard
     /// hook takes keys like typing, not a whole shortcut in one instant.
     public const int RemoteKeyGapMs = 15;

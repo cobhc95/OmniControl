@@ -96,7 +96,10 @@ public sealed class GadgetWeather
 /// The taskbar gadget's look and behaviour (the Resources page's Taskbar gadget tab); a new setup's is the Classic layout (<see cref="Gadget.GadgetLayouts.NewLook"/>).
 public sealed class GadgetSettings
 {
-    public const int MinLines = 1, MaxLines = 3,MinTextSize = 6, MaxTextSize = 16, MaxColumnGap = 40, MaxLineGap = 12, MaxGapAfter = 40, MinSpaceToTray = -16, MaxSpaceToTray = 40;
+    public const int MinLines = 1, MaxLines = 3,MinTextSize = 6, MaxTextSize = 16, MaxColumnGap = 40, MaxLineGap = 12, MaxGapAfter = 40, MinSpaceToTray = -16, MaxSpaceToTray = 40, MaxVerticalOffset = 48;
+
+    /// The smallest the gadget is drawn to fit a taskbar lower than itself (below this it is cut off instead: the words would be too small to read).
+    public const double MinFit = 0.6;
 
     /// The positions' words, in <see cref="GadgetPosition"/> order (the tab's Position card).
     public static readonly IReadOnlyList<string> PositionNames = Enum.GetNames<GadgetPosition>();
@@ -128,6 +131,9 @@ public sealed class GadgetSettings
 
     /// The free space between the gadget's right edge and the tray, in pixels; below 0 it tucks into the padding Windows leaves around the tray's "^" button.
     public double SpaceToTray { get; set; }
+
+    /// How far below the middle of the taskbar's height the gadget sits, in pixels (below 0: above it); this PC's, so a layout keeps it.
+    public double VerticalOffset { get; set; }
 
     /// Which end of the taskbar; one for every layout (a layout keeps it, as it keeps shown or not).
     public GadgetPosition Position { get; set; }
@@ -214,13 +220,13 @@ public sealed class GadgetSettings
     }
 
     /// The look of <paramref name="from"/> (a layout) put into these settings, keeping shown or not, the position, the font, the click actions, the hover
-    /// details, the space to the tray, the background, the weather's place and, hidden, the rows the layout lacks (this PC's disks).
+    /// details, the space to the tray, the vertical offset, the background, the weather's place and, hidden, the rows the layout lacks (this PC's disks).
     public void TakeLook(GadgetSettings from)
     {
         var keep = Copy();
         SettingsCopy.Into(this, from.Copy());
-        (Shown, Position, Font, ClickAction, ClickDefaultMoved, DoubleClickAction, DoubleClickMs, Hover, SpaceToTray, Background) =
-            (keep.Shown, keep.Position, keep.Font, keep.ClickAction, keep.ClickDefaultMoved, keep.DoubleClickAction, keep.DoubleClickMs, keep.Hover, keep.SpaceToTray, keep.Background);
+        (Shown, Position, Font, ClickAction, ClickDefaultMoved, DoubleClickAction, DoubleClickMs, Hover, SpaceToTray, VerticalOffset, Background) =
+            (keep.Shown, keep.Position, keep.Font, keep.ClickAction, keep.ClickDefaultMoved, keep.DoubleClickAction, keep.DoubleClickMs, keep.Hover, keep.SpaceToTray, keep.VerticalOffset, keep.Background);
         (keep.Weather.Shows, keep.Weather.Temperatures) = (Weather.Shows, Weather.Temperatures);
         Weather = keep.Weather;
         foreach (var row in keep.Readings.Where(k => Readings.All(r => r.Id != k.Id)))

@@ -26,7 +26,7 @@ public sealed class GadgetDisplayCards : IDisposable
     private readonly ResourcesSettings _settings;
     private readonly IActionCatalogue _actions;
     private readonly Func<PickerModel, string, Task<PickResult?>> _choose;
-    private readonly SliderItem _lines, _size, _columnGap, _lineGap, _spaceToTray, _refresh, _doubleTime;
+    private readonly SliderItem _lines, _size, _columnGap, _lineGap, _spaceToTray, _verticalOffset, _refresh, _doubleTime;
     private readonly MenuChoiceItem _odd;
     private readonly GalleryItem _colour, _background;
     private readonly ToggleItem _outline;
@@ -46,6 +46,7 @@ public sealed class GadgetDisplayCards : IDisposable
         ColumnGapCard = GadgetSettingsModel.Card("Space between columns", "gap spacing padding"),
         LineGapCard = GadgetSettingsModel.Card("Space between lines", "gap spacing padding"),
         SpaceToTrayCard = GadgetSettingsModel.Card("Space to the tray", "gap spacing padding notification area") with { Note = "Below 0 tucks into Windows' space by the ^ button" },
+        VerticalOffsetCard = GadgetSettingsModel.Card("Vertical offset", "up down move align alignment height position clipped cut") with { Note = "Below 0 moves the gadget up, above 0 down" },
         TemperaturesCard = GadgetSettingsModel.Card("Temperatures", "celsius degrees sign") with { Choices = TemperatureWords },
         ColourCard = GadgetSettingsModel.Card("Text colour", "colour color font ink") with { Choices = GadgetSettings.ColourNames },
         UnitsCard = GadgetSettingsModel.Card("Speed units", "kilobytes megabytes network") with { Choices = UnitWords },
@@ -63,7 +64,7 @@ public sealed class GadgetDisplayCards : IDisposable
     /// The cards global search offers (the page's word source reads them without making the items).
     public static IReadOnlyList<SearchCard> Cards { get; } = new[]
     {
-        LinesCard, OddCard, SizeCard, OutlineCard, BackgroundCard, ColumnGapCard, LineGapCard, SpaceToTrayCard, ColourCard, UnitsCard, CountsCard, ShowUnitsCard, RefreshCard,
+        LinesCard, OddCard, SizeCard, OutlineCard, BackgroundCard, ColumnGapCard, LineGapCard, SpaceToTrayCard, VerticalOffsetCard, ColourCard, UnitsCard, CountsCard, ShowUnitsCard, RefreshCard,
         QuickCard, ClickCard, DoubleClickCard, DoubleTimeCard,
     };
 
@@ -87,10 +88,11 @@ public sealed class GadgetDisplayCards : IDisposable
         _columnGap = Number(ColumnGapCard, (int)look.ColumnGap, 0, GadgetSettings.MaxColumnGap, " px", (int)defaults.ColumnGap, (g, v) => g.ColumnGap = v);
         _lineGap = Number(LineGapCard, (int)look.LineGap, 0, GadgetSettings.MaxLineGap, " px", (int)defaults.LineGap, (g, v) => g.LineGap = v);
         _spaceToTray = Number(SpaceToTrayCard, (int)look.SpaceToTray, GadgetSettings.MinSpaceToTray, GadgetSettings.MaxSpaceToTray, " px", (int)defaults.SpaceToTray, (g, v) => g.SpaceToTray = v);
+        _verticalOffset = Number(VerticalOffsetCard, (int)look.VerticalOffset, -GadgetSettings.MaxVerticalOffset, GadgetSettings.MaxVerticalOffset, " px", (int)defaults.VerticalOffset, (g, v) => g.VerticalOffset = v);
         _colour = new GalleryItem(ColourCard, ColourIndex(look.TextColour),
             i => (new SolidColorBrush(TaskbarGadget.ColourOf(GadgetSettings.Colours[i], ink())), SwatchMark.None),
             i => Change(g => g.TextColour = GadgetSettings.Colours[i]));
-        Layout = Group("Resources/GadgetLayout", "Size and spacing", _lines, _odd, _size, _outline, _background, _columnGap, _lineGap, _spaceToTray, _colour);
+        Layout = Group("Resources/GadgetLayout", "Size and spacing", _lines, _odd, _size, _outline, _background, _columnGap, _lineGap, _spaceToTray, _verticalOffset, _colour);
 
         _units = new ChoiceItem(UnitsCard, UnitWords[(int)look.Units], u => Change(g => g.Units = (SpeedUnit)Array.IndexOf(UnitWords, u))) { Half = true };
         _counts = new ChoiceItem(CountsCard, CountWords[look.Bits ? 1 : 0], b => Change(g => g.Bits = b == CountWords[1])) { Half = true };
@@ -202,6 +204,7 @@ public sealed class GadgetDisplayCards : IDisposable
         _columnGap.Load((int)look.ColumnGap);
         _lineGap.Load((int)look.LineGap);
         _spaceToTray.Load((int)look.SpaceToTray);
+        _verticalOffset.Load((int)look.VerticalOffset);
         _colour.Load(ColourIndex(look.TextColour));
         _units.Load(UnitWords, UnitWords[(int)look.Units]);
         _counts.Load(CountWords, CountWords[look.Bits ? 1 : 0]);

@@ -1,3 +1,4 @@
+using OmniControl.App.Features.AppLists;
 using Avalonia.Platform;
 using OmniControl.App.Shared.Ui.Restore;
 using OmniControl.Core.Engine.Media;
@@ -105,6 +106,16 @@ public sealed class OsdService : IOsd, IDisposable
 
     /// Pop-ups show: the feature runs and "Show OSD" is on.
     private bool Active => _featureOn && Settings.Enabled;
+
+    private readonly GameInFront _game = new();
+
+    private AppScopeGate? _scopes;
+
+    /// The gate that answers "Never show in these apps" (the app lists' owner, given at the module's registration).
+    public void UseScopes(AppScopeGate scopes) => _scopes = scopes;
+
+    // Held back over the program in front: "Hide in full-screen games" and a game is in front, or the app is on the never list. Asked only when a pop-up is due.
+    private bool HeldBack => (Settings.HideInGames && _game.Now()) || _scopes?.Allows(Settings.NeverShowIn) == false;
 
     private void ApplyWindowsOsd()
     {
@@ -373,6 +384,7 @@ public sealed class OsdService : IOsd, IDisposable
     private void RestoreTo(OsdSettings target)
     {
         (Settings.Enabled, Settings.HideWindowsOsd, Settings.Position, Settings.CustomPlace) = (target.Enabled, target.HideWindowsOsd, target.Position, null);
+        (Settings.HideInGames, Settings.NeverShowIn) = (target.HideInGames, target.NeverShowIn);
         (Settings.ShowOn, Settings.Screens) = (target.ShowOn, target.Screens.ToList());
         (Settings.Style, Settings.Accent, Settings.Background) = (target.Style, target.Accent, target.Background);
         Settings.Opacity = OsdSettings.ClampOpacity(target.Opacity);
@@ -419,6 +431,18 @@ public sealed class OsdService : IOsd, IDisposable
         Settings.Save();
     }
 
+    public void SetNeverShowIn(AppScopeSetting? scope)
+    {
+        Settings.NeverShowIn = scope;
+        Settings.Save();
+    }
+
+    public void SetHideInGames(bool on)
+    {
+        Settings.HideInGames = on;
+        Settings.Save();
+    }
+
     // The OSD page's actions (OsdModule), which run whether or not the page exists; its cards follow SettingsChanged.
 
     /// "Toggle OSD": Show OSD flipped.
@@ -453,7 +477,7 @@ public sealed class OsdService : IOsd, IDisposable
     {
         if (Dispatcher.UIThread.CheckAccess())
         {
-            if (Active && IsShown(element)) Display(label, IconOf(element), value, Durations.For(element, program));
+            if (Active && IsShown(element) && !HeldBack) Display(label, IconOf(element), value, Durations.For(element, program));
             return;
         }
         // Callers on other threads (slow display writes, hotkey steps) must not wait for the UI thread.
@@ -512,7 +536,7 @@ public sealed class OsdService : IOsd, IDisposable
     /// <paramref name="program"/> is the program that caused it when known (the duration's per-app exceptions). UI thread.
     public void ShowMessage(string element, OsdMessage message, string? program = null)
     {
-        if (!Active || !IsShown(element)) return;
+        if (!Active || !IsShown(element) || HeldBack) return;
         Present(window => { window.RenderMessage(Settings, message); return true; }, Durations.For(element, program));
     }
 

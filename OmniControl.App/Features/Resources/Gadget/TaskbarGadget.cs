@@ -120,7 +120,7 @@ public sealed class TaskbarGadget : IGadgetPreview, IDisposable
                 var light = TaskbarSpot.IsLight(); // the registry is read here, off the UI thread
                 Dispatcher.UIThread.Invoke(() => Guarded("Taskbar gadget: taskbar changed", () => Refresh(light)));
             },
-            LooksStale: () => IsShown && (_placed is not { } placed || (_size is var (w, h) && TaskbarSpot.Find(w, h, Look.SpaceToTray, KnownLeftEnd(placed.Taskbar)) != placed))));
+            LooksStale: () => IsShown && (_placed is not { } placed || (_size is var (w, h) && Spot(w, h, KnownLeftEnd(placed.Taskbar)) != placed))));
     }
 
     /// Where the buttons at the taskbar's left end stopped at the last look, and on which taskbar (<see cref="TaskbarButtons.RunEnd"/>).
@@ -159,7 +159,12 @@ public sealed class TaskbarGadget : IGadgetPreview, IDisposable
         return known;
     }
 
+    /// Where a gadget of this size goes now, by the look's space to the tray and vertical offset.
+    private TaskbarPlace? Spot(int width, int height, int? leftEnd) => TaskbarSpot.Find(width, height, Look.SpaceToTray, leftEnd, Look.VerticalOffset);
+
     private (int, int) _size;
+    private double _fit = 1; // how much smaller than set the gadget is drawn, to fit a taskbar lower than itself
+    private int _fitRoom; // the taskbar height _fit was made for
     private int _dpi; // the taskbar's DPI when last placed: a child window is not told when its screen's scale changes
     private bool _owned, _hidden, _disposed; // the window is owned by the taskbar, not its child; hidden over a full-screen app; no window after Dispose
     private bool? _taskbarLight; // read once, and again after each taskbar announcement (the taskbar's own text colour follows Windows' mode)
@@ -254,7 +259,7 @@ public sealed class TaskbarGadget : IGadgetPreview, IDisposable
     {
         _clicks?.Dispose();
         _picture.Dispose();
-        (_window, _clicks, _placed, _hidden, _drawn, _paintDue) = (null, null, null, false, null, true);
+        (_window, _clicks, _placed, _hidden, _drawn, _paintDue, _fit) = (null, null, null, false, null, true, 1);
     }
 
     private void Run(string actionId)
@@ -328,6 +333,11 @@ public sealed class TaskbarGadget : IGadgetPreview, IDisposable
             if (DateTime.UtcNow - _placedAt >= Timing.ResourcesGadgetLeftLook) PlaceSoon();
             return;
         }
+        if (_fit < 1 && (_drawn is not { } was || was.Layout != now.Layout || was.Cells.Count != now.Cells.Count))
+        {
+            _fit = 1; // another height: Place fits it again
+            _window.Shrink(1);
+        }
         _drawn = now;
         _window.Fill(now.Fill);
         _window.Draw(now.Cells, now.Layout);
@@ -355,7 +365,7 @@ public sealed class TaskbarGadget : IGadgetPreview, IDisposable
         if (_window.TryGetPlatformHandle() is not { } handle) return;
         _size = _window.PixelSize;
         var (w, h) = _size;
-        if (TaskbarSpot.Find(w, h, Look.SpaceToTray, LeftEndFor(TaskbarSpot.Main)) is not { } place) return;
+        if (Spot(w, h, LeftEndFor(TaskbarSpot.Main)) is not { } place) return;
         var dpi = TaskbarSpot.Dpi(place.Taskbar);
         // A new window, put into the taskbar like the first: Explorer restarted (a new taskbar; the old one destroyed the window, or let go
         // of it without Avalonia being told), or the scale changed (a window opened now takes the new scale).
@@ -368,6 +378,7 @@ public sealed class TaskbarGadget : IGadgetPreview, IDisposable
             Apply();
             return;
         }
+        if (Refit(h, place.Room)) return;
         if (_placed?.Taskbar != place.Taskbar) _owned = !TaskbarSpot.Attach(handle.Handle, place.Taskbar);
         if (_placed != place || TaskbarSpot.IsCovered(handle.Handle)) TaskbarSpot.Put(handle.Handle, place);
         _placed = place;
@@ -379,6 +390,22 @@ public sealed class TaskbarGadget : IGadgetPreview, IDisposable
         if (hide == _hidden) return;
         _hidden = hide;
         TaskbarSpot.Show(handle.Handle, !hide);
+    }
+
+    /// A gadget higher than the taskbar (Windows 10's is lower than Windows 11's, small taskbar buttons lower still) would lose its top and
+    /// bottom lines' edges, so it is drawn smaller until it fits, down to <see cref="GadgetSettings.MinFit"/>; a new layout (<see cref="Draw"/>)
+    /// or taskbar height starts from its set size again. True when the size changed: the placement follows once the window has taken it.
+    private bool Refit(int height, int room)
+    {
+        var fit = _fit;
+        if (fit < 1 && room != _fitRoom) fit = 1;
+        else if (room > 0 && height > room && fit > GadgetSettings.MinFit) fit = Math.Max(GadgetSettings.MinFit, Math.Floor(fit * room / height * 100) / 100);
+        if (fit == _fit) return false;
+        (_fit, _fitRoom) = (fit, room);
+        _window?.Shrink(fit);
+        _paintDue = true;
+        PlaceSoon();
+        return true;
     }
 
     /// Gives the layered window its picture (<see cref="TaskbarSpot.Paint"/>): software rendering cannot draw a child of Windows 11's taskbar.

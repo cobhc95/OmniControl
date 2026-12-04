@@ -1,3 +1,4 @@
+using OmniControl.App.Features.AppLists;
 namespace OmniControl.App.Features.Osd;
 
 /// OSD preferences, stored as JSON in %APPDATA%\OmniControl\osd.json.
@@ -57,6 +58,12 @@ public sealed class OsdSettings
 
     /// Suppress Windows' own volume/brightness pop-up.
     public bool HideWindowsOsd { get; set; }
+
+    /// Show nothing while a full-screen game is in front (videos and other full-screen apps still show it).
+    public bool HideInGames { get; set; }
+
+    /// Apps the OSD never shows over (their list, "Never show in these apps"); null: none.
+    public AppScopeSetting? NeverShowIn { get; set; }
 
     private static readonly DataStore Store = DataStores.Osd;
 

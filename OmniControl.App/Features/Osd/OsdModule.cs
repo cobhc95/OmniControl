@@ -26,6 +26,7 @@ public sealed class OsdModule(Func<IReadOnlyList<RunningProgram>> listedApps, bo
     public void Register(FeatureContext context)
     {
         _context = context;
+        _service.UseScopes(context.AppScopeGate);
         _service.UseFeature(true);
         context.Hardware.Register(new HardwareWatch(UsbWatchId, "USB devices (OSD)", HardwareSignal.Device, _service.LookAtUsb));
         context.Hardware.Register(new HardwareWatch(ExplorerWatchId, "Explorer restart (Windows' OSD)", HardwareSignal.Taskbar, _service.ExplorerRestarted));
@@ -35,7 +36,7 @@ public sealed class OsdModule(Func<IReadOnlyList<RunningProgram>> listedApps, bo
 
     public IReadOnlyList<FeaturePage> Pages => new[]
     {
-        new FeaturePage(OsdPageViewModel.Info, () => new OsdPageViewModel(_service, _context!.OpenPresetManager, OsdPlacementWindow.AskAsync, listedApps, _context.Report), () => OsdPageViewModel.Words(_service))
+        new FeaturePage(OsdPageViewModel.Info, () => new OsdPageViewModel(_service, _context!.OpenPresetManager, OsdPlacementWindow.AskAsync, listedApps, _context.Report, _context.AppScopes), () => OsdPageViewModel.Words(_service))
         {
             Registers = RegisterPageEntries,
             Restore = () => _service.NewRestorable(OsdPageViewModel.Info.RestoreKey!, OsdPageViewModel.Info.Title),

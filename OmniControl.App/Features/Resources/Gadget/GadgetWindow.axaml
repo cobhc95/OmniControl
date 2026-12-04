@@ -13,7 +13,10 @@
                 <c:MenuRowList x:Name="Menu" />
             </c:ListMenuFlyout>
         </FlyoutBase.AttachedFlyout>
-        <g:GadgetCells x:Name="Cells" Margin="0" Edge="{StaticResource GadgetInset}" />
+        <!-- Drawn smaller, as a whole, on a taskbar lower than the cells (Shrink) -->
+        <LayoutTransformControl x:Name="Fit">
+            <g:GadgetCells x:Name="Cells" Margin="0" Edge="{StaticResource GadgetInset}" />
+        </LayoutTransformControl>
         <Rectangle x:Name="Frame" Classes="osdframe" IsVisible="False" />
     </Panel>
 </Window>

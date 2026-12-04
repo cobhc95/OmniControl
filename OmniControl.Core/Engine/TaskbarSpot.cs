@@ -1,7 +1,8 @@
 namespace OmniControl.Core.Engine;
 
-/// Where a gadget of a given size sits on the taskbar (physical pixels, screen), and the taskbar window it is put into.
-public sealed record TaskbarPlace(IntPtr Taskbar, int X, int Y);
+/// Where a gadget of a given size sits on the taskbar (physical pixels, screen), the taskbar window it is put into and the height that taskbar
+/// has for it (<see cref="Room"/>; 0 on a taskbar at the left or right edge, which sets no limit).
+public sealed record TaskbarPlace(IntPtr Taskbar, int X, int Y, int Room = 0);
 
 /// THE placement of a small window over the Windows taskbar (Windows 11 has no taskbar toolbars): left of the tray icons, or after the buttons
 /// at the taskbar's left end, centred in the taskbar's height. <see cref="Attach"/> makes it a child of the taskbar, so it is drawn as part of the taskbar
@@ -15,22 +16,25 @@ public static class TaskbarSpot
     /// The place for a <paramref name="width"/> x <paramref name="height"/> window, <paramref name="gap"/> device-independent pixels left of the tray (negative: over the tray's own
     /// padding by that much), kept inside the taskbar; on a taskbar at the left or right edge (Windows 10) above the tray, centred in its width
     /// (from its left end when wider). With <paramref name="after"/> (a screen position along the taskbar, <see cref="TaskbarButtons.RunEnd"/>)
-    /// it sits <paramref name="gap"/> after that, at the taskbar's left (top) end, instead. Null when there is no taskbar (Explorer is not running).
-    public static TaskbarPlace? Find(int width, int height, double gap, int? after = null)
+    /// it sits <paramref name="gap"/> after that, at the taskbar's left (top) end, instead. <paramref name="down"/> moves it that many
+    /// device-independent pixels down (negative: up) from there, as far as asked: past the taskbar's edge it is cut off.
+    /// Null when there is no taskbar (Explorer is not running).
+    public static TaskbarPlace? Find(int width, int height, double gap, int? after = null, double down = 0)
     {
         var bar = Main;
         if (bar == IntPtr.Zero || !GetWindowRect(bar, out var b)) return null;
         var tray = FindWindowEx(bar, IntPtr.Zero, "TrayNotifyWnd", null);
         var t = default(Rect);
         var hasTray = tray != IntPtr.Zero && GetWindowRect(tray, out t) && t.Right > t.Left && t.Bottom > t.Top;
-        var space = (int)Math.Round(gap * GetDpiForWindow(bar) / BaseDpi);
+        var scale = GetDpiForWindow(bar) / BaseDpi;
+        var (space, shift) = ((int)Math.Round(gap * scale), (int)Math.Round(down * scale));
         if (b.Bottom - b.Top > b.Right - b.Left)
         {
             var y = Math.Clamp(after is { } top ? top + space : (hasTray ? t.Top : b.Bottom) - height - space, b.Top, Math.Max(b.Top, b.Bottom - height));
-            return new TaskbarPlace(bar, Math.Max(b.Left, b.Left + (b.Right - b.Left - width) / 2), y);
+            return new TaskbarPlace(bar, Math.Max(b.Left, b.Left + (b.Right - b.Left - width) / 2), y + shift);
         }
         var x = Math.Clamp(after is { } left ? left + space : (hasTray ? t.Left : b.Right) - width - space, b.Left, Math.Max(b.Left, b.Right - width));
-        return new TaskbarPlace(bar, x, b.Top + (b.Bottom - b.Top - height) / 2);
+        return new TaskbarPlace(bar, x, b.Top + (b.Bottom - b.Top - height) / 2 + shift, b.Bottom - b.Top);
     }
 
     /// True while Explorer's taskbar exists (false before Explorer has started, or while it restarts).

@@ -1,3 +1,4 @@
+using OmniControl.App.Features.AppLists;
 using OmniControl.App.Features.Osd;
 
 namespace OmniControl.App.Features.Osd.Pages;
@@ -45,6 +46,14 @@ public sealed class OsdPageViewModel : PageViewModel, IDisposable
 
     private static readonly SearchCard ShowCard = new("Show OSD", OsdWords, Title: Info.Title),
         WindowsCard = new("Hide Windows' own OSD", OsdWords + " windows own native hide", Title: Info.Title) { Tip = "Best-effort: Windows has no setting for it." },
+        GamesCard = new("Hide in full-screen games", OsdWords + " game games gaming fullscreen full screen hide", Title: Info.Title)
+        {
+            Tip = "Shows nothing while a full-screen game is in front. Full-screen videos still show it. A borderless game counts once Windows' Game Bar knows it as a game.",
+        },
+        NeverCard = new("Never show in these apps", OsdWords + " never exclude apps programs list hide", Title: Info.Title)
+        {
+            Tip = "The OSD shows nothing while one of these apps is in front. Choose an app list, or make one with the programs to leave alone.",
+        },
         StyleCard = new("Style", OsdWords + " look", Title: Info.Title) { Choices = Enum.GetValues<OsdStyle>().Select(OsdSettings.Describe).ToList() },
         AccentCard = new("Accent colour", OsdWords, Title: Info.Title) { Choices = AccentNames },
         BackgroundCard = new("Background", OsdWords, Title: Info.Title) { Choices = OsdPalette.Backgrounds.Select(b => b.Name).ToList() },
@@ -56,7 +65,7 @@ public sealed class OsdPageViewModel : PageViewModel, IDisposable
         OpacityCard = new("Opacity", OsdWords, Title: Info.Title),
         DurationCard = new("Duration", DurationWords, Title: Info.Title);
 
-    private static readonly SearchCard[] FixedCards = { ShowCard, WindowsCard, StyleCard, AccentCard, BackgroundCard, PositionCard, ShowOnCard, OpacityCard, DurationCard };
+    private static readonly SearchCard[] FixedCards = { ShowCard, WindowsCard, GamesCard, NeverCard, StyleCard, AccentCard, BackgroundCard, PositionCard, ShowOnCard, OpacityCard, DurationCard };
 
     private static SearchCard ElementCard(string name) => new(name, OsdWords + " element show", Title: Info.Title);
 
@@ -76,12 +85,15 @@ public sealed class OsdPageViewModel : PageViewModel, IDisposable
     /// <param name="askPlacement">Shows the placement window and answers whether OK was pressed.</param>
     /// <param name="listedApps">The programs of the app lists, offered by the OSD duration window's exceptions.</param>
     public OsdPageViewModel(OsdService osd, Action<string?, string?> openPresets,
-        Func<OsdPlacementViewModel, Task<bool>> askPlacement, Func<IReadOnlyList<RunningProgram>> listedApps, Action<string> report) : base(Info)
+        Func<OsdPlacementViewModel, Task<bool>> askPlacement, Func<IReadOnlyList<RunningProgram>> listedApps, Action<string> report, AppScopes scopes) : base(Info)
     {
         (_osd, _openPresets, _askPlacement, _listedApps) = (osd, openPresets, askPlacement, listedApps);
         _durationWindow = new SingleWindow<OsdDurationWindow>(report);
         var show = new ToggleItem(ShowCard, osd.Settings.Enabled, osd.SetEnabled) { Half = true };
         var windows = new ToggleItem(WindowsCard, osd.Settings.HideWindowsOsd, osd.SetHideWindowsOsd) { Half = true };
+        var games = new ToggleItem(GamesCard, osd.Settings.HideInGames, osd.SetHideInGames) { Half = true };
+        var neverScope = scopes.Exclusions($"{Info.Title} › {NeverCard.Label}", () => osd.Settings.NeverShowIn, osd.SetNeverShowIn);
+        var never = new ScopeItem(NeverCard, neverScope) { Half = true };
 
         var position = new MenuChoiceItem(PositionCard, osd.Settings.CurrentPlaceName, PositionRows) { Half = true };
         var showOn = new MenuChoiceItem(ShowOnCard, () => OsdScreens.Describe(osd.AllScreens, osd.Settings), ShowOnRows) { Half = true };
@@ -129,6 +141,8 @@ public sealed class OsdPageViewModel : PageViewModel, IDisposable
         {
             show.Load(osd.Settings.Enabled);
             windows.Load(osd.Settings.HideWindowsOsd);
+            games.Load(osd.Settings.HideInGames);
+            neverScope.Refresh();
             opacity.Value = osd.Settings.Opacity;
             duration.Load(Tenths(osd.Durations.EverythingElse));
             style.Load(StyleIndex());
@@ -137,7 +151,7 @@ public sealed class OsdPageViewModel : PageViewModel, IDisposable
         });
 
         // The page: the master switch and Windows' own OSD, then the collapsible "Customize OSD" and "Show in OSD" groups.
-        Primary = new object[] { show, windows };
+        Primary = new object[] { show, windows, games, never };
         Customize = new ItemGroup("OSD/Customize", "Customize OSD", new object[] { style, accent, background, position, showOn, opacity, duration });
         _elements = BuildElements();
         _followed.Follow<Action>(h => osd.ElementsChanged += h, h => osd.ElementsChanged -= h, () => Elements = BuildElements());
